@@ -23,40 +23,43 @@ class ExternalAuthLinkBlock extends BlockBase {
   public function build() {
     $current_user = \Drupal::currentUser();
 
-    // If user is already logged in, don't show link
-    if ($current_user->isAnonymous() !== TRUE) return null;
+    // If user is already logged in, don't show link. An empty render array
+    // hides the block.
+    if ($current_user->isAnonymous() !== TRUE) {
+      return [];
+    }
 
     $config = \Drupal::config('penn403.settings');
-
-    $login_route = NULL;
-    $login_path = NULL;
 
     // Get path to external login page
     $login_route = $config->get('auth_login_route');
 
-    if ($login_route && $login_route !== '') {
-      $route_provider = \Drupal::service('router.route_provider');
-
-      try {
-        $current_uri = \Drupal::request()->getRequestUri();
-        $current_url = Url::fromUserInput($current_uri, ['absolute' => FALSE]);
-        $options = ['query' => ['destination' => $current_url->toString()]];
-
-        // Throws if the route does not exist; Url::fromRoute() needs the name.
-        $route_provider->getRouteByName($login_route);
-        $login_path = Url::fromRoute($login_route, [], $options);
-        $link = Link::fromTextAndUrl($config->get('link_text'), $login_path);
-        $link = $link->toString();
-      } catch (\Exception $e) {
-        // Drupal throws an exception if you try to get a non-existent route,
-        // so we trap it here and return an empty string to hide the block.
-        return '';
-      }
+    // No login route configured: nothing to link to, so hide the block.
+    if (!$login_route) {
+      return [];
     }
 
-    return array(
+    $route_provider = \Drupal::service('router.route_provider');
+
+    try {
+      $current_uri = \Drupal::request()->getRequestUri();
+      $current_url = Url::fromUserInput($current_uri, ['absolute' => FALSE]);
+      $options = ['query' => ['destination' => $current_url->toString()]];
+
+      // Throws if the route does not exist; Url::fromRoute() needs the name.
+      $route_provider->getRouteByName($login_route);
+      $login_path = Url::fromRoute($login_route, [], $options);
+      $link = Link::fromTextAndUrl($config->get('link_text'), $login_path);
+      $link = $link->toString();
+    } catch (\Exception $e) {
+      // Drupal throws an exception if you try to get a non-existent route,
+      // so we trap it here and return an empty render array to hide the block.
+      return [];
+    }
+
+    return [
       '#markup' => $link,
-    );
+    ];
   }
 
   /**
