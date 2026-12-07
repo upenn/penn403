@@ -42,7 +42,8 @@ class ExternalAuthLinkBlock extends BlockBase {
         $current_url = Url::fromUserInput($current_uri, ['absolute' => FALSE]);
         $options = ['query' => ['destination' => $current_url->toString()]];
 
-        $login_route = $route_provider->getRouteByName($login_route);
+        // Throws if the route does not exist; Url::fromRoute() needs the name.
+        $route_provider->getRouteByName($login_route);
         $login_path = Url::fromRoute($login_route, [], $options);
         $link = Link::fromTextAndUrl($config->get('link_text'), $login_path);
         $link = $link->toString();
