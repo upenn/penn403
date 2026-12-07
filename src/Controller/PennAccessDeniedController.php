@@ -75,7 +75,8 @@ class PennAccessDeniedController extends ControllerBase {
 
             $options = ['query' => ['destination' => $current_url->toString()]];
 
-            $login_route = $route_provider->getRouteByName($login_route);
+            // Throws if the route does not exist; Url::fromRoute() needs the name.
+            $route_provider->getRouteByName($login_route);
             $login_path = Url::fromRoute($login_route, [], $options);
 
             $response_headers = [
@@ -116,7 +117,8 @@ class PennAccessDeniedController extends ControllerBase {
     $options = ['query' => ['destination' => $current_url->toString()]];
 
     try {
-      $login_route = $route_provider->getRouteByName($login_route);
+      // Throws if the route does not exist; Url::fromRoute() needs the name.
+      $route_provider->getRouteByName($login_route);
       $link_url = Url::fromRoute($login_route, [], $options);
     } catch (\Exception $e) {
       $link_url = Url::fromUserInput('/saml_login', [], $options);
