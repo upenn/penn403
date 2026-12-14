@@ -3,10 +3,7 @@
 namespace Drupal\penn403\Controller;
 
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpFoundation\Cookie;
 
-use Drupal\Core\Routing\TrustedRedirectResponse;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Url;
@@ -61,45 +58,10 @@ class PennAccessDeniedController extends ControllerBase {
     $returned_markup = NULL;
 
     if ($current_user->isAnonymous()) {
-      // is auto_redirect on? if so, redirect with destination query
-      if ($config->get('auto_redirect') == 1) {
-        // Get path to external login page
-        $login_route = $config->get('auth_login_route');
-
-        if ($login_route && $login_route !== '') {
-          $route_provider = \Drupal::service('router.route_provider');
-
-          try {
-            $current_uri = \Drupal::request()->getRequestUri();
-            $current_url = Url::fromUserInput($current_uri, ['absolute' => FALSE]);
-
-            $options = ['query' => ['destination' => $current_url->toString()]];
-
-            // Throws if the route does not exist; Url::fromRoute() needs the name.
-            $route_provider->getRouteByName($login_route);
-            $login_path = Url::fromRoute($login_route, [], $options);
-
-            $response_headers = [
-              'Cache-Control' => 'no-cache, no-store, must-revalidate',
-            ];
-            $response = new TrustedRedirectResponse($login_path->toString(), 307, $response_headers);
-
-            $cookie = new Cookie('simplesamlphp_auth_returnto', $current_url->toString(), time() + (60 * 60));
-            $response->headers->setCookie($cookie);
-
-            $response->send();
-
-            return $returned_markup;
-          } catch (\Exception $e) {
-            // Drupal throws an exception if you try to get a non-existent
-            // route. Fall through to the 'login required' page below rather
-            // than leaving the user on an empty 403.
-          }
-        }
-      }
-
-      // Auto-redirect is off, no login route is configured, or the redirect
-      // could not be built: return the 'login required' page.
+      // When auto-redirect is on, AutoLoginRedirectSubscriber sends anonymous
+      // users to the login route before this controller runs. Reaching here
+      // means auto-redirect is off, no login route is configured, or the
+      // redirect could not be built: return the 'login required' page.
       $returned_markup = $this->getLoginRequiredContent();
     } elseif (!$is_authorized) {
       // if user is authenticated, but lacking an authorized roles,
